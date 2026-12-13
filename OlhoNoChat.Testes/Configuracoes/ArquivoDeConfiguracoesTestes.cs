@@ -425,6 +425,29 @@ public sealed class ArquivoDeConfiguracoesTestes : IDisposable
         Assert.Equal(esperado, ArquivoDeConfiguracoes.Abrir(_pasta).Opcoes.LinhasDaResposta);
     }
 
+    [Theory]
+    [InlineData("\"cartoes\"", Opcoes.EstiloCartoes)]
+    [InlineData("\"linhas\"", Opcoes.EstiloLinhas)]
+    [InlineData("\"bolhas\"", Opcoes.EstiloCartoes)]
+    [InlineData("null", Opcoes.EstiloCartoes)]
+    public void EstiloDasMensagensDesconhecido_VoltaAoPadrao(string gravado, string esperado)
+    {
+        File.WriteAllText(Novo, $$"""{ "EstiloDasMensagens": {{gravado}} }""");
+
+        Assert.Equal(esperado, ArquivoDeConfiguracoes.Abrir(_pasta).Opcoes.EstiloDasMensagens);
+    }
+
+    // Quem atualiza tem um arquivo sem a opção: abre nos Cartões (o padrão novo), com o agrupamento desligado
+    [Fact]
+    public void ArquivoDeAntesDosCartoes_AbreNosCartoesSemAgrupar()
+    {
+        File.WriteAllText(Novo, """{ "Canal": "hyfronx" }""");
+
+        var opcoes = ArquivoDeConfiguracoes.Abrir(_pasta).Opcoes;
+        Assert.Equal(Opcoes.EstiloCartoes, opcoes.EstiloDasMensagens);
+        Assert.False(opcoes.AgruparMensagens);
+    }
+
     [Fact]
     public void RestaurarPadrao_MantemCanalContaListasEJanelaEGuardaUmaCopia()
     {

@@ -255,6 +255,15 @@ public partial class BarraDeCima : UserControl
             },
             []);
 
+    /// <summary>
+    /// O balão da novidade das mensagens em cartões, apontando para a engrenagem: o estilo novo já está na tela, então
+    /// o balão só diz onde voltar para as linhas, com o caminho em destaque (curto, pedido do usuário).
+    /// </summary>
+    public void MostrarNovidadeDosCartoes() =>
+        MostrarNovidade(botaoConfiguracoes, "Novo: mensagens em cartões",
+            "Para voltar ao estilo de antes:",
+            [], caminho: "Configurações > Aparência > Estilo das mensagens > Linhas");
+
     /// <summary>O que falta na conta para o AutoMod, os anúncios ou moderar funcionarem, para o fim do balão.</summary>
     public enum FaltaNaConta
     {
@@ -267,10 +276,13 @@ public partial class BarraDeCima : UserControl
     // Os atalhos que não existem não aparecem (sem nenhum, a linha some). "No jogo:" só na primeira linha; as teclas ficam
     // uma embaixo da outra
     private void MostrarNovidade(FrameworkElement botao, string titulo, string texto,
-        (Atalho? Atalho, string OQueFaz, string Cor)[] atalhos, string principal = "Entendi", string? secundario = null)
+        (Atalho? Atalho, string OQueFaz, string Cor)[] atalhos, string principal = "Entendi", string? secundario = null,
+        string? caminho = null)
     {
         tituloDaNovidade.Text = titulo;
         textoDaNovidade.Text = texto;
+        textoDoCaminhoDaNovidade.Text = caminho ?? string.Empty;
+        caminhoDaNovidade.Visibility = caminho == null ? Visibility.Collapsed : Visibility.Visible;
         botaoEntendiNovidade.Content = principal;
         botaoAgoraNaoNovidade.Content = secundario ?? string.Empty;
         botaoAgoraNaoNovidade.Visibility = secundario == null ? Visibility.Collapsed : Visibility.Visible;

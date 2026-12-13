@@ -41,6 +41,10 @@ public static class ContratoComAPagina
             firstTime = opcoes.MostrarPrimeiraVez,
             // Quantas linhas da mensagem respondida aparecem acima de uma resposta (0 = toda)
             replyLines = opcoes.LinhasDaResposta,
+            // "Estilo das mensagens" = Cartões: um cartão por pessoa, com as mensagens seguidas dela juntas
+            cards = opcoes.EstiloDasMensagens == Opcoes.EstiloCartoes,
+            // "Agrupar mensagens seguidas": as mensagens seguidas de uma pessoa no mesmo cartão (só com os Cartões)
+            group = opcoes.AgruparMensagens,
             hideOtherChannels = opcoes.EsconderOutrosCanais,
             // Os avisos de cada plataforma, cada um com o seu interruptor
             twitchNotices = opcoes.MostrarAvisosDaTwitch,

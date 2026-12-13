@@ -723,6 +723,8 @@ public partial class JanelaChat : Window
                 barraDeCima.MostrarNovidadeDaModeracao(!_conta.EstaConectada ? BarraDeCima.FaltaNaConta.Conectar
                     : !_conta.PodeModerarOChat ? BarraDeCima.FaltaNaConta.ConectarDeNovo
                     : BarraDeCima.FaltaNaConta.Nada);
+            else if (_novidadeNaTela == Novidades.Cartoes)
+                barraDeCima.MostrarNovidadeDosCartoes();
         };
         _esperaDaNovidade.Start();
     }
@@ -744,7 +746,8 @@ public partial class JanelaChat : Window
                 _navegador.Pagina is ChatPadrao && _navegador.PaginaPronta, _logica.BordasVisiveis, _faixa.EditorAberto,
                 _janelaDeConfiguracoes != null,
                 anunciosPronto: Opcoes.AvisarAnuncios && (!_conta.EstaConectada || _conta.PermissoesConferidas),
-                moderacaoPronta: Opcoes.ModerarNoChat && (!_conta.EstaConectada || _conta.PermissoesConferidas));
+                moderacaoPronta: Opcoes.ModerarNoChat && (!_conta.EstaConectada || _conta.PermissoesConferidas),
+                cartoesNaTela: Opcoes.EstiloDasMensagens == OlhoNoChat.Configuracoes.Opcoes.EstiloCartoes);
 
     // O app tira o balão da tela (bordas ocultas, Configurações, outra página, faixa aberta): ele volta quando der
     private void EsconderNovidade()

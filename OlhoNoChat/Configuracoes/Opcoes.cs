@@ -42,6 +42,9 @@ public sealed class Opcoes
     public const int LinhasDaRespostaMaximo = 6;
     public const int LinhasDaRespostaPadrao = 3;
     public const int LinhasDaRespostaNoOverlayPadrao = 1; // escolha do usuário (2026-11-19)
+    // "Estilo das mensagens" do Padrão (aba Aparência): o de sempre ou um cartão por pessoa (escolha do usuário, 2026-12-13)
+    public const string EstiloLinhas = "linhas";
+    public const string EstiloCartoes = "cartoes";
     // Os limites das opções do overlay (aba Overlay)
     public const int SegundosParaSumirNoOverlayMinimo = 5;
     public const int SegundosParaSumirNoOverlayMaximo = 300;
@@ -164,6 +167,17 @@ public sealed class Opcoes
     /// <summary>"theme", "Segoe UI", "Arial" ou "Verdana".</summary>
     public string Fonte { get; set; } = "theme";
     public bool MostrarHorario { get; set; } = false;
+    /// <summary>
+    /// O visual das mensagens do Padrão: <see cref="EstiloLinhas"/> ou <see cref="EstiloCartoes"/>. Cartões por padrão
+    /// (escolha do usuário, 2026-12-13), também para quem atualiza (o arquivo de antes não tem esta opção); a novidade
+    /// <see cref="Janelas.Chat.Novidades.Cartoes"/> diz onde voltar para as linhas.
+    /// </summary>
+    public string EstiloDasMensagens { get; set; } = EstiloCartoes;
+    /// <summary>
+    /// Com o estilo Cartões: as mensagens seguidas de uma pessoa no mesmo cartão, com o nome uma vez só. Desligado por
+    /// padrão (escolha do usuário, 2026-12-13: o agrupamento não vem junto com os cartões).
+    /// </summary>
+    public bool AgruparMensagens { get; set; } = false;
     /// <summary>
     /// O tamanho de tudo o que não é o texto das mensagens (barra laranja, faixa, menus, janelas): 0 = automático, pelo
     /// tamanho da tela onde o chat está; ou de 0,7 a 1,3 (ver <see cref="Janelas.EscalaDaInterface"/>).
@@ -385,6 +399,8 @@ public sealed class Opcoes
             : Math.Clamp(LinhasPorSegundoAoContinuar, LinhasPorSegundoMinimo, LinhasPorSegundoMaximo);
         if (LinhasDaResposta is < 0 or > LinhasDaRespostaMaximo)
             LinhasDaResposta = LinhasDaRespostaPadrao;
+        if (EstiloDasMensagens is not (EstiloLinhas or EstiloCartoes))
+            EstiloDasMensagens = padrao.EstiloDasMensagens;
         CorrigirOverlay(padrao);
         // Uma lista vazia não esconderia comando nenhum, e a caixa da aba Chat nunca grava uma vazia
         PrefixosDosComandos = LerPrefixos(string.Join(' ', PrefixosDosComandos?.Where(p => p != null) ?? []));

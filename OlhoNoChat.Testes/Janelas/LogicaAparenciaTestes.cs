@@ -80,5 +80,47 @@ public sealed class LogicaAparenciaTestes
         Assert.False(aparencia.TemaRecarregaOChat);
     }
 
+    // ----- Estilo das mensagens -----
+
+    [Fact]
+    public void EstiloDasMensagens_AbreOGravado_ESalvaNoPadrao()
+    {
+        var aparencia = new LogicaAparencia { TipoNaTela = TipoDeChat.Padrao };
+        aparencia.Carregar(new Opcoes { EstiloDasMensagens = Opcoes.EstiloCartoes });
+        Assert.Equal(Opcoes.EstiloCartoes, aparencia.EstiloDasMensagens);
+
+        aparencia.EstiloDasMensagens = Opcoes.EstiloLinhas;
+        var opcoes = new Opcoes { EstiloDasMensagens = Opcoes.EstiloCartoes };
+        aparencia.Gravar(opcoes);
+        Assert.Equal(Opcoes.EstiloLinhas, opcoes.EstiloDasMensagens);
+    }
+
+    [Fact]
+    public void AgruparMensagens_DesligadoPorPadrao_AbreOGravado_ESalvaNoPadrao()
+    {
+        Assert.False(new Opcoes().AgruparMensagens);
+
+        var aparencia = new LogicaAparencia { TipoNaTela = TipoDeChat.Padrao };
+        aparencia.Carregar(new Opcoes { AgruparMensagens = true });
+        Assert.True(aparencia.AgruparMensagens);
+
+        aparencia.AgruparMensagens = false;
+        var opcoes = new Opcoes { AgruparMensagens = true };
+        aparencia.Gravar(opcoes);
+        Assert.False(opcoes.AgruparMensagens);
+    }
+
+    [Fact]
+    public void EstiloDasMensagens_ComOutroTipo_NaoGrava()
+    {
+        var aparencia = new LogicaAparencia { TipoNaTela = TipoDeChat.ChatOficial };
+        aparencia.Carregar(new Opcoes());
+        aparencia.EstiloDasMensagens = Opcoes.EstiloLinhas;
+
+        var opcoes = new Opcoes();
+        aparencia.Gravar(opcoes);
+        Assert.Equal(Opcoes.EstiloCartoes, opcoes.EstiloDasMensagens);
+    }
+
     // ----- Cor do texto, contorno e fonte -----
 }

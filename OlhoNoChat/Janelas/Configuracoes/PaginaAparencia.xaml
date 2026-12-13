@@ -58,7 +58,7 @@
                 </Grid>
             </Border>
 
-            <!-- Padrão: tema e o CSS do tema "Nenhum" (uma linha só: sem título de seção, como o tipo de chat na aba Chat) -->
+            <!-- Padrão: tema, o CSS do tema "Nenhum" e o estilo das mensagens (sem título de seção, como o tipo de chat na aba Chat) -->
             <Border x:Name="painelTema" Style="{DynamicResource Cartao}" Margin="0,14,0,4"
                     Visibility="{Binding ComPadrao, Converter={StaticResource VisivelSe}}">
                 <StackPanel>
@@ -89,6 +89,37 @@
                                  AutomationProperties.Name="CSS personalizado"
                                  Text="{Binding CssDoTemaNenhum, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
+                    <Rectangle Style="{DynamicResource DivisoriaDoCartao}" />
+                    <Grid x:Name="linhaEstiloDasMensagens">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE8BD;" Style="{DynamicResource IconeDoCartao}" />
+                        <StackPanel Grid.Column="1" Style="{DynamicResource TextoDaLinha}">
+                            <TextBlock Text="Estilo das mensagens" Style="{DynamicResource Rotulo}" />
+                            <TextBlock Text="Cartões: cada mensagem num fundo escuro, com o nome numa etiqueta na cor da pessoa." Style="{DynamicResource Dica}" />
+                        </StackPanel>
+                        <ComboBox x:Name="listaEstiloDasMensagens" Grid.Column="2" Style="{DynamicResource ListaDaLinha}" AutomationProperties.Name="Estilo das mensagens"
+                                  ItemsSource="{x:Static local:LogicaAparencia.Estilos}" DisplayMemberPath="Nome"
+                                  SelectedValuePath="Valor" SelectedValue="{Binding EstiloDasMensagens}" />
+                    </Grid>
+                    <Rectangle Style="{DynamicResource DivisoriaDoCartao}" />
+                    <Grid x:Name="linhaAgruparMensagens">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE8F2;" Style="{DynamicResource IconeDoCartao}" />
+                        <StackPanel Grid.Column="1" Style="{DynamicResource TextoDaLinha}">
+                            <TextBlock Text="Agrupar mensagens seguidas" Style="{DynamicResource Rotulo}" />
+                            <TextBlock Text="Várias mensagens seguidas da mesma pessoa ficam num cartão só, com o nome uma vez. Vale com o estilo Cartões." Style="{DynamicResource Dica}" />
+                        </StackPanel>
+                        <ctl:Interruptor x:Name="interruptorAgruparMensagens" Grid.Column="2" IsChecked="{Binding AgruparMensagens}"
+                                         AutomationProperties.Name="Agrupar mensagens seguidas" />
+                    </Grid>
                 </StackPanel>
             </Border>
 

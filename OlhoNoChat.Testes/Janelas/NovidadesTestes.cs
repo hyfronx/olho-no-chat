@@ -91,4 +91,16 @@ public class NovidadesTestes
 
         Assert.Empty(opcoes.NovidadesVistas);
     }
+
+    // As mensagens em cartões: depois das outras, só com os cartões na tela (quem voltou para as linhas não precisa saber)
+    [Fact]
+    public void Cartoes_DepoisDasOutras_SoComOsCartoesNaTela()
+    {
+        string[] vistas = [Novidades.Pausa, Novidades.AutoMod, Novidades.Overlay, Novidades.Anuncios, Novidades.Moderacao];
+        Assert.Equal(Novidades.Cartoes, Novidades.Proxima(vistas, true, false, true, true, false, false, cartoesNaTela: true));
+        Assert.Null(Novidades.Proxima(vistas, true, false, true, true, false, false, cartoesNaTela: false));
+        Assert.Null(Novidades.Proxima([.. vistas, Novidades.Cartoes], true, false, true, true, false, false, cartoesNaTela: true));
+        // Ainda faltando a da pausa, ela vem antes
+        Assert.Equal(Novidades.Pausa, Novidades.Proxima([], true, false, true, true, false, false, cartoesNaTela: true));
+    }
 }

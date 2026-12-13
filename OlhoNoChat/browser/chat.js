@@ -711,6 +711,10 @@
         document.body.classList.toggle('onc-first-on', !!settings.firstTime);
         // "Tamanho da resposta" (Configurações > Chat): the lines of the message answered above a reply (0 = all of it)
         document.body.style.setProperty('--reply-lines', settings.replyLines > 0 ? settings.replyLines : 'none');
+        // "Estilo das mensagens" (Configurações > Aparência): cards, also on the lines already shown; "Agrupar mensagens
+        // seguidas": a person's messages in a row on one card (only with the cards; chat.css)
+        document.body.classList.toggle('onc-cards', !!settings.cards);
+        document.body.classList.toggle('onc-group', !!settings.group);
     }
 
     // The message split at the places of its emotes and GIFs; the text around them stays text
@@ -1011,6 +1015,11 @@
         if (line.command) div.dataset.command = '';
         div.dataset.timestamp = Date.now();
         div.style.setProperty('--user-color', line.color);
+        // "Estilo das mensagens" = Cartões: who sent it (platform, name and the channel of a shared chat), to join the
+        // messages someone sends in a row (see groupLines). Notices, Super Chats, redemptions and replies always stand
+        // alone (a reply answers one message: the user's rule, 2026-12-13).
+        if (!line.notice && !line.superchat && !line.redemption && !line.reply)
+            div.dataset.group = (line.platform || 'twitch') + '|' + (line.login || line.name || '') + '|' + (line.sourceRoom || '');
 
         const time = document.createElement('span');
         time.className = 'time_stamp';
@@ -1102,9 +1111,30 @@
             div.style.setProperty('--superchat-color', line.superchat.color);
             message.prepend(amount, ' ');
         }
-        div.append(' ', message);
+        // The space after the name (a no-break one) in its own element: the cards hide it, where the name and the text
+        // are laid out apart (chat.css)
+        const gap = document.createElement('span');
+        gap.className = 'onc-gap';
+        gap.textContent = '\u00a0';
+        div.append(gap, message);
         return div;
     }
+
+    // An emote that was still downloading when its line was made (.onc-loading, its name before it in .onc-emote-wait):
+    // when it comes, the image takes the name's place; if it never comes, the name stays. One listener for the whole
+    // page (load and error don't bubble: caught on the way down), so copies of a line (a reply above, the AutoMod card)
+    // swap too.
+    function emoteSettled(e) {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement) || !img.classList.contains('onc-loading')) return;
+        if (e.type === 'error') return;
+        img.classList.remove('onc-loading');
+        const wait = img.previousElementSibling;
+        if (wait && wait.classList.contains('onc-emote-wait')) wait.remove();
+        // (the chat's own load listener, further down, keeps the newest line in view)
+    }
+    document.addEventListener('load', emoteSettled, true);
+    document.addEventListener('error', emoteSettled, true);
 
     // The parts of a message (text, emotes, GIFs, cheers) into an element
     function appendParts(target, parts) {
@@ -1131,8 +1161,18 @@
             img.src = part.emote.src;
             if (part.emote.srcset) img.srcset = part.emote.srcset;
             img.alt = img.title = part.name;
-            if (!(part.emote.zeroWidth && stackOnPreviousEmote(target, img)))
+            if (!(part.emote.zeroWidth && stackOnPreviousEmote(target, img))) {
+                // Still downloading (a slow emote server, 7TV took up to 13 s in a busy chat): its name in its place
+                // until it comes, so a message of emotes is never blank (see emoteSettled)
+                if (!img.complete) {
+                    const wait = document.createElement('span');
+                    wait.className = 'onc-emote-wait';
+                    wait.textContent = part.name;
+                    img.classList.add('onc-loading');
+                    target.append(wait);
+                }
                 target.append(img);
+            }
             if (part.cheer) {
                 const bits = document.createElement('span');
                 bits.className = 'onc-cheer-bits';
@@ -1280,6 +1320,7 @@
     function removeLines(selector) {
         box.querySelectorAll(selector).forEach(line => line.remove());
         newLines.querySelectorAll(selector).forEach(line => line.remove());
+        regroup();
         toOverlay({ t: 'remove', selector });
         refreshMarker(); // the count of a pause
         refreshReadingPill();
@@ -1308,6 +1349,7 @@
         }));
         toOverlay({ t: 'remove', selector });
         if (removed) {
+            regroup();
             refreshMarker(); // the count of a pause
             refreshReadingPill();
         }
@@ -1530,6 +1572,33 @@
         setTimeout(layoutLines, LINE_BATCH_MS);
     }
 
+    // "Agrupar mensagens seguidas" (with the Cartões style): a line from the same person as the line right above, less
+    // than GROUP_MS after it, joins its card (.onc-cont: no name, no badges, see chat.css). Anything between them (a
+    // notice, someone else, the pause marker) starts a new card. Worked out whatever the settings are, so switching
+    // the style or the grouping needs no reload. When the
+    // first line of a group goes away (old lines taken out, faded, removed), the next one shows the name again.
+    const GROUP_MS = 60000;
+
+    function joinsPrevious(line, previous) {
+        const group = line.dataset.group;
+        return !!group && !!previous
+            && previous.classList.contains('chat_line') && !previous.classList.contains('on_out')
+            && previous.dataset.group === group
+            && Number(line.dataset.timestamp) - Number(previous.dataset.timestamp) < GROUP_MS;
+    }
+
+    function groupLines(lines) {
+        lines.forEach(line => {
+            if (line.classList.contains('chat_line'))
+                line.classList.toggle('onc-cont', joinsPrevious(line, line.previousElementSibling));
+        });
+    }
+
+    // After lines went away: only a line that joined the one above can lose its group
+    function regroup() {
+        groupLines(box.querySelectorAll(':scope > .chat_line.onc-cont'));
+    }
+
     function layoutLines() {
         layoutPending = false;
         const added = [...newLines.children];
@@ -1538,6 +1607,7 @@
         const anchorTop = anchor ? anchor.offsetTop : 0;
         const scrollTop = box.scrollTop;
         box.append(newLines);
+        groupLines(added);
         added.forEach(fitOversized); // needs the line on the page, to know its font
         let extra = box.children.length - (pinned && pause === 'live' ? MAX_LINES : MAX_LINES_SCROLLED_BACK);
         while (extra-- > 0) {
@@ -1553,6 +1623,8 @@
             }
             first.remove();
         }
+        const top = box.firstElementChild;
+        if (top && top.classList.contains('onc-cont')) top.classList.remove('onc-cont');
         if (anchor && anchor.isConnected) {
             const wanted = scrollTop + anchor.offsetTop - anchorTop;
             if (Math.abs(box.scrollTop - wanted) > 1) box.scrollTop = wanted;
@@ -1893,7 +1965,10 @@
             if (Number(line.dataset.timestamp) > limit) break;
             if (line.classList.contains('on_out')) continue;
             line.classList.add('on_out');
-            line.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).onfinish = () => line.remove();
+            line.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).onfinish = () => {
+                line.remove();
+                regroup();
+            };
         }
     }, 1000);
 
@@ -2368,6 +2443,7 @@
             const id = chatMessage && chatMessage.dataset.id || undefined;
             if (chatMessage) {
                 chatMessage.remove();
+                regroup();
                 if (chatMessage.dataset.id) toOverlay({ t: 'remove', selector: `.chat_line[data-id="${CSS.escape(chatMessage.dataset.id)}"]` });
                 reward.paired = true;
             }

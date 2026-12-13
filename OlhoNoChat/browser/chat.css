@@ -60,6 +60,16 @@ body {
     margin-bottom: -7px;
 }
 
+/* An emote still downloading (chat.js emoteSettled): its name in gray holds its place, the image comes in when it
+   arrives */
+.emoticon.onc-loading {
+    display: none;
+}
+
+.onc-emote-wait {
+    color: #9E9E9E;
+}
+
 /* The Bits of a cheer, after its cheermote, in the tier's color (chat.js) */
 .onc-cheer-bits {
     font-weight: bold;
@@ -324,6 +334,234 @@ body.onc-multi .onc-platform {
     bottom: 0;
     transform: translateX(-50%);
     margin: 0 !important;
+}
+
+/* "Estilo das mensagens" = Cartões (body.onc-cards, chat.js showOrHideGifs; the user's pick, 2026-12-13): each
+   message on a dark card (a person's messages in a row on one card when grouped, see below). The name sits on a tag in
+   the person's color at the card's top left corner, and the tag's color runs down the card's left edge as a thread; the badges come right
+   after the tag, the text under it. Everything stays together, near the name: the chat is watched while playing, so
+   few things spread over the line. With the Chat Multiplataforma on (body.onc-multi), the platform's icon is pinned on
+   the thread at the card's corner, and every card keeps a margin on the left for it.
+   Special lines stand out by their card instead of the edge: a notice has its whole card tinted (no bar), a Super Chat
+   tints its card, a message from another channel (shared chat) has its card lightly tinted with that channel's color
+   and the channel's picture in the tag with a ring in that color (the user's picks, 2026-12-13, after trying a tag in
+   two colors and the picture pinned on the thread).
+   The thread and the tag are see-through, like the rest of the chat over the game: the thread lets the game show
+   (the card's background stops at the thread), the tag lets the card show.
+   With "Agrupar mensagens seguidas" on (body.onc-group, its own switch: the user's call, 2026-12-13), a person's
+   messages in a row share one card. Each message is still its own .chat_line (deleting, moderating, pausing work line
+   by line): a line that joins the one above (.onc-cont) shows only its text, and the two touch, so the card looks
+   like one.
+   The header is a wrapping flex row put in order with "order" (the page's element order stays the one of the
+   "Linhas" style and of the users' own CSS). !important on the padding and the display: the app's CSS sets them on
+   every line (CssDoChat). */
+body.onc-cards #chat_box .chat_line {
+    margin: 0 0 5px;
+}
+
+body.onc-cards.onc-multi #chat_box .chat_line {
+    margin-left: 14px;
+}
+
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line) {
+    --card-color: color-mix(in srgb, var(--user-color) 50%, transparent);
+    position: relative;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0 9px 6px 0 !important;
+    border-left: 3px solid color-mix(in srgb, var(--user-color) 60%, transparent);
+    /* Round on the left too: the thread follows the card's corners and ends rounded, top and bottom */
+    border-radius: 6px;
+    background: rgba(24, 24, 30, .74);
+    background-clip: padding-box;
+}
+
+body.onc-cards.onc-group #chat_box .chat_line:has(+ .chat_line.onc-cont) {
+    margin-bottom: 0;
+    padding-bottom: 2px !important;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+body.onc-cards.onc-group #chat_box .chat_line.onc-cont {
+    padding-top: 2px !important;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+/* A joined line: the text only (the time, platform, channel, badges and name are those of the card's first line) */
+body.onc-cards.onc-group #chat_box .chat_line.onc-cont > :not(.message) {
+    display: none !important;
+}
+
+/* The tag: the name on the person's color, from the card's corner */
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line) > .nick {
+    order: 1;
+    align-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px 2px 6px;
+    border-bottom-right-radius: 6px;
+    /* A gradient made from the person's one color: from it, at the thread, to the same color turned 45 degrees around the
+       color wheel (as the print the user liked) */
+    background: linear-gradient(90deg, var(--card-color), oklch(from var(--user-color) l c calc(h + 45) / .5));
+    /* Whole pixels: a line height with a fraction leaves a thin seam between the lines of a card */
+    line-height: round(1.3em, 1px);
+    color: #fff !important;
+}
+
+/* Another channel: its card lightly tinted with the channel's color, and the channel's picture first in the tag,
+   with a ring in that color (a notice keeps the picture before its text) */
+body.onc-cards #chat_box .chat_line.onc-other-channel:not(.onc-notice-line) {
+    /* Very subtle (user's call): the ring around the picture is the main sign */
+    background: color-mix(in srgb, var(--source-color) 7%, rgba(24, 24, 30, .76));
+}
+
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line) > .onc-source {
+    order: 1;
+    align-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    padding-left: 6px;
+    background: var(--card-color);
+}
+
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line):has(> .onc-source) > .nick {
+    padding-left: 5px;
+}
+
+/* The first piece of the tag follows the card's rounded corner (inside the thread: 3px across, 6px down) */
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line) > .onc-source,
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line):not(:has(> .onc-source)) > .nick {
+    border-top-left-radius: 3px 6px;
+}
+
+body.onc-cards #chat_box .chat_line > .onc-source img {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    box-shadow: 0 0 0 2px var(--source-color);
+}
+
+body.onc-cards #chat_box .chat_line.onc-notice-line > .onc-source img {
+    margin: 0 5px 2px 1px;
+    vertical-align: middle;
+}
+
+/* Chat Multiplataforma: the platform's round logo as a bead on the thread at the corner, with a ring
+   in the thread's color, as if the thread went through it; the tag moves aside */
+body.onc-cards.onc-multi #chat_box .chat_line:not(.onc-notice-line) > .onc-platform {
+    position: absolute;
+    /* Centered on the thread (the user tried a quarter out of the card and preferred the middle) */
+    left: -11.5px;
+    top: 1px;
+    z-index: 1;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border-radius: 50%;
+    background-size: 100%;
+    /* A thin dark line between the logo and the ring (a purple ring on the purple Twitch logo stays apart), the ring
+       in the thread's color, and a soft shadow so the bead stands out over bright parts of the game */
+    box-shadow: 0 0 0 1px rgb(12 12 16 / .85), 0 0 0 3px color-mix(in srgb, var(--user-color) 60%, rgb(24 24 30)),
+                0 0 0 4px rgb(0 0 0 / .3), 0 1px 4px 1px rgb(0 0 0 / .45);
+}
+
+/* The round logos of the Chat Multiplataforma button in the orange bar (BarraDeCima.xaml, LogosDasPlataformas):
+   the platform's color in a circle with its drawing in it */
+body.onc-cards.onc-multi #chat_box .chat_line:not(.onc-notice-line) > .onc-platform.twitch {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%239146FF'/%3E%3Cg transform='translate(4.96 4.4) scale(.0042)'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M500 0 0 500v1800h600v500l500-500h400l900-900V0zm1700 1300-400 400h-400l-350 350v-350H600V200h1600z'/%3E%3Cpath fill='%23fff' d='M1700 550h200v600h-200zm-550 0h200v600h-200z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body.onc-cards.onc-multi #chat_box .chat_line:not(.onc-notice-line) > .onc-platform.youtube {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%23FF0000'/%3E%3Cpath fill='%23fff' d='M8 6v8l6.6-4z'/%3E%3C/svg%3E");
+}
+
+body.onc-cards.onc-multi #chat_box .chat_line:not(.onc-notice-line) > .onc-platform.kick {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%230B0B0B'/%3E%3Cpath fill='%2353FC18' transform='translate(5 5) scale(1.1111) translate(-2.5 -2.5)' d='M2.5 2.5h3v2.6h1.3V3.8h1.3V2.5h3.4v3H10.2v1.2H8.9v.6h1.3v1.2h1.3v3H8.1v-1.3H6.8V8.9H5.5v2.6h-3z'/%3E%3C/svg%3E");
+}
+
+body.onc-cards.onc-multi #chat_box .chat_line:not(.onc-notice-line) > .onc-platform.tiktok {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%23000'/%3E%3Cg transform='translate(4.25 4.25) scale(.4792)'%3E%3Cpath fill='%2325F4EE' transform='translate(-1.3 -1.3)' d='M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z'/%3E%3Cpath fill='%23FE2C55' transform='translate(1.3 1.3)' d='M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z'/%3E%3Cpath fill='%23fff' d='M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body.onc-cards.onc-multi #chat_box .chat_line:not(.onc-notice-line) > .onc-source,
+body.onc-cards.onc-multi #chat_box .chat_line:not(.onc-notice-line):not(:has(> .onc-source)) > .nick {
+    padding-left: 16px;
+}
+
+/* After the tag: time, platform, badges, "Primeira vez" */
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line) > :is(.time_stamp, .onc-platform, .badges, .onc-first) {
+    order: 2;
+    margin-left: 5px;
+}
+
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line) > :is(.onc-platform, .badges) + :is(.badges, .onc-first) {
+    margin-left: 2px;
+}
+
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line) > :is(.colon, .onc-gap) {
+    display: none;
+}
+
+/* The text: its own line under the tag */
+body.onc-cards #chat_box .chat_line:not(.onc-notice-line) > .message {
+    order: 4;
+    flex-basis: 100%;
+    min-width: 0;
+    margin-top: 2px;
+    padding-left: 7px;
+}
+
+body.onc-cards.onc-group #chat_box .chat_line.onc-cont > .message {
+    margin-top: 0;
+}
+
+/* Emotes: the app's CSS pulls them up (negative top margin) so a tall one doesn't push the lines apart; on a card the
+   pulled-up emote went over the name's tag (and over the line above, in a card of several messages). Here the line
+   makes room for it instead. Two classes and !important: the app's rule is !important too. */
+body.onc-cards #chat_box .chat_line > .message .emoticon {
+    margin-top: 0 !important;
+}
+
+/* A reply: the message it answers under the tag, with the line coming down from the name ("└" instead of "┌") */
+body.onc-cards #chat_box .chat_line > .onc-reply {
+    order: 3;
+    flex-basis: 100%;
+    margin: 2px 0 0 7px;
+    padding-left: 18px;
+}
+
+body.onc-cards #chat_box .chat_line > .onc-reply::before {
+    left: 3px;
+    top: -1px;
+    bottom: .55em;
+    border-top: none;
+    border-bottom: 2px solid currentColor;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 7px;
+}
+
+/* The special ones: their edge bar gives way to the person's thread; a Super Chat tints its card */
+body.onc-cards #chat_box .chat_line:is(.onc-other-channel, .onc-superchat)::before {
+    display: none;
+}
+
+body.onc-cards #chat_box .chat_line.onc-superchat {
+    background: color-mix(in srgb, var(--superchat-color) 22%, rgba(20, 20, 26, .82));
+}
+
+/* A notice: its whole card is tinted with the platform's color, so it needs no bar (user's call, 2026-12-13); the
+   left padding is the one of the other cards' text */
+body.onc-cards #chat_box .chat_line.onc-notice-line {
+    padding-left: 10px !important;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--notice-color) 14%, rgb(20 20 26 / .82));
+}
+
+body.onc-cards #chat_box .chat_line.onc-notice-line::before {
+    display: none;
 }
 
 /* Theme "Padrão": white bold letters with a black outline */

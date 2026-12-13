@@ -21,6 +21,12 @@ public sealed partial class LogicaAparencia : LogicaDaPagina
         new("Padrão", Opcoes.TemaPadrao.ToString()),
     ];
 
+    public static IReadOnlyList<OpcaoDaLista> Estilos { get; } =
+    [
+        new("Linhas", Opcoes.EstiloLinhas),
+        new("Cartões", Opcoes.EstiloCartoes),
+    ];
+
     public static IReadOnlyList<OpcaoDaLista> Cores { get; } =
     [
         new("Padrão do tema", ""),
@@ -85,6 +91,14 @@ public sealed partial class LogicaAparencia : LogicaDaPagina
     [ObservableProperty]
     private string _cssDoTemaNenhum = string.Empty;
 
+    // Estilo das mensagens (Padrão): muda na hora, sem recarregar o chat
+    [ObservableProperty]
+    private string _estiloDasMensagens = Opcoes.EstiloCartoes;
+
+    // Agrupar mensagens seguidas (só vale com os Cartões; fica editável com qualquer estilo)
+    [ObservableProperty]
+    private bool _agruparMensagens;
+
     // Texto das mensagens (Padrão e chat oficial)
     [ObservableProperty]
     private string _corDoTexto = string.Empty;
@@ -141,6 +155,8 @@ public sealed partial class LogicaAparencia : LogicaDaPagina
         Tema = (opcoes.Tema == Opcoes.TemaNenhum ? Opcoes.TemaNenhum : Opcoes.TemaPadrao).ToString();
         GuardarTemaSalvo();
         CssDoTemaNenhum = opcoes.CssDoTemaNenhum.Length > 0 ? opcoes.CssDoTemaNenhum : CssDoChat.ExemploDoTemaNenhum;
+        EstiloDasMensagens = NaLista(Estilos, opcoes.EstiloDasMensagens);
+        AgruparMensagens = opcoes.AgruparMensagens;
 
         // Um valor que não está na lista aparece como o primeiro item ("Padrão do tema", "Contorno preto")
         CorDoTexto = NaLista(Cores, opcoes.CorDoTexto);
@@ -171,6 +187,8 @@ public sealed partial class LogicaAparencia : LogicaDaPagina
                 opcoes.Tema = int.Parse(Tema);
                 if (opcoes.Tema == Opcoes.TemaNenhum)
                     opcoes.CssDoTemaNenhum = CssDoTemaNenhum;
+                opcoes.EstiloDasMensagens = EstiloDasMensagens;
+                opcoes.AgruparMensagens = AgruparMensagens;
                 GuardarTemaSalvo();
                 break;
             case TipoDeChat.ChatOficial:
@@ -208,6 +226,8 @@ public sealed partial class LogicaAparencia : LogicaDaPagina
         estado["Aparencia.TamanhoDaInterface"] = TextoDaInterface;
         estado["Aparencia.Tema"] = Tema;
         estado["Aparencia.CssDoTemaNenhum"] = CssDoTemaNenhum;
+        estado["Aparencia.EstiloDasMensagens"] = EstiloDasMensagens;
+        estado["Aparencia.AgruparMensagens"] = AgruparMensagens.ToString();
         estado["Aparencia.CorDoTexto"] = CorDoTexto;
         estado["Aparencia.ContornoDasLetras"] = ContornoDasLetras;
         estado["Aparencia.Fonte"] = Fonte;

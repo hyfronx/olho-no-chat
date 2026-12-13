@@ -355,6 +355,11 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                         </Grid>
+                        <!-- Onde mudar, em destaque (a dos cartões: o caminho nas Configurações) -->
+                        <Border x:Name="caminhoDaNovidade" Margin="0,9,0,0" Padding="9,5,9,6" CornerRadius="6" Background="#2B2B2B"
+                                BorderBrush="{StaticResource LaranjaClaro}" BorderThickness="1" HorizontalAlignment="Left" Visibility="Collapsed">
+                            <TextBlock x:Name="textoDoCaminhoDaNovidade" FontSize="13" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" />
+                        </Border>
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                             <Button x:Name="botaoEntendiNovidade" Style="{StaticResource BotaoPrincipal}" Content="Entendi" Height="30"
                                     Padding="14,0" Click="EntendiNovidade_Click" />

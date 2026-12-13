@@ -107,7 +107,7 @@ public sealed class ImportacaoDoArquivoAntigoTestes
                 or nameof(Opcoes.MostrarPrimeiraVez) or nameof(Opcoes.LinhasDaResposta) or nameof(Opcoes.PrefixosDosComandos) or nameof(Opcoes.VersoesBeta)
                 or nameof(Opcoes.MostrarViewers) or nameof(Opcoes.MostrarDicasDeAjuda)
                 or nameof(Opcoes.AvisarAnuncios) or nameof(Opcoes.AtalhoAdiarAnuncio) or nameof(Opcoes.ModerarNoChat)
-                or nameof(Opcoes.TamanhoDaInterface)))
+                or nameof(Opcoes.TamanhoDaInterface) or nameof(Opcoes.EstiloDasMensagens) or nameof(Opcoes.AgruparMensagens)))
             // O overlay da live (2.9.0) e todas as opções dele
             .Where(p => !p.Name.Contains("Overlay", StringComparison.Ordinal))
             .Where(p => JsonSerializer.Serialize(p.GetValue(convertidas), ArquivoDeConfiguracoes.Formato)
