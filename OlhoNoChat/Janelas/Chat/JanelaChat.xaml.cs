@@ -49,6 +49,8 @@ public partial class JanelaChat : Window
     private readonly LeitorDoYouTube _youTube;
     private readonly LeitorDaKick _kick;
     private readonly LeitorDoTikTok _tikTok;
+    // Os emojis [thanks], [wow]... do TikTok, lidos do site dele (TikTok/EmojisDoTikTok.cs)
+    private readonly EmojisDoTikTok _emojisDoTikTok = new();
     private readonly ContagemDeViewers _viewers;
     private readonly ContaDoTikTok _contaDoTikTok;
     private readonly ServidorDoOverlay _overlay;
@@ -432,7 +434,7 @@ public partial class JanelaChat : Window
             Grid.SetRowSpan(pagina, _logica.LinhasDoChat);
         }
         Grid.SetRowSpan(fundoEscuro, _logica.LinhasDoChat);
-        fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo);
+        fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo, FundoComCartoes);
 
         // Sem o WebView2 o cartão "Falta um componente" cobre tudo embaixo da barra laranja
         bool faixa = _temWebView2 && _logica.FaixaDoCanalNaTela(TiposDeChat.Ler(Opcoes.TipoDeChat));
@@ -463,11 +465,14 @@ public partial class JanelaChat : Window
     private void AtualizarPagina()
     {
         _navegador.Executar(ContratoComAPagina.BarrasDeRolagem(_logica.BordasVisiveis));
+        fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo, FundoComCartoes); // a página pode ser outra agora
         if (_navegador.Pagina is not ChatPadrao)
             return;
 
         MostrarViewersNaPagina();
         _navegador.Executar(ContratoComAPagina.Fundo(Opcoes.Fundo));
+        if (_emojisDoTikTok.Atuais is { } emojis)
+            NaPaginaDaPlataforma(ContratoComAPagina.EmojisDoTikTok(emojis)); // a página nova começa sem eles
         (bool ligado, bool aviso) = _logica.RolagemDaPagina;
         Atalho? atalho = Opcoes.AtalhoModoRolagem;
         _navegador.Executar(ContratoComAPagina.ModoRolagem(ligado, aviso, Atalho.Existe(atalho) ? atalho.ToString() : string.Empty));
@@ -570,13 +575,16 @@ public partial class JanelaChat : Window
 
     private void EscolherFundo(double porcentagem) => MudarFundo((byte)Math.Round(Math.Clamp(porcentagem, 0, 100) * 2.55));
 
+    // Os cartões do Padrão: o começo do Fundo mostra só eles (LogicaJanelaChat.FaixaSoDosCartoes)
+    private bool FundoComCartoes => _navegador.Pagina is ChatPadrao && Opcoes.EstiloDasMensagens == Opcoes.EstiloCartoes;
+
     // O fundo vai de 0 a 255 no arquivo (165 aparece como 65%)
     private void MudarFundo(byte fundo)
     {
         if (_temWebView2)
         {
             Opcoes.Fundo = fundo;
-            fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo);
+            fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo, FundoComCartoes);
             // Os cartões e a etiqueta do nome do Padrão acompanham o fundo
             if (_navegador.Pagina is ChatPadrao)
                 _navegador.Executar(ContratoComAPagina.Fundo(Opcoes.Fundo));
@@ -1143,6 +1151,7 @@ public partial class JanelaChat : Window
                 _viewers.TikTok(null);
         });
         _tikTok.MensagemRecebida += item => Dispatcher.BeginInvoke(() => NaPaginaDaPlataforma(ContratoComAPagina.AdicionarDoTikTok(item)));
+        _emojisDoTikTok.Mudou += emojis => Dispatcher.BeginInvoke(() => NaPaginaDaPlataforma(ContratoComAPagina.EmojisDoTikTok(emojis)));
         _tikTok.MensagensApagadas += (ids, logins) =>
             Dispatcher.BeginInvoke(() => NaPaginaDaPlataforma(ContratoComAPagina.ApagarDoTikTok(ids, logins)));
         // Presentes, seguidores, compartilhamentos e Superfãs: a página esconde os desligados (cada um tem o seu interruptor)
@@ -1165,7 +1174,10 @@ public partial class JanelaChat : Window
         string? canal = ChatMultiplataforma.TikTokALer(Opcoes);
         _tikTok.MostrarHistorico = Opcoes.MostrarHistoricoDoYouTube; // a mesma opção do YouTube; vale na próxima vez que conectar
         if (canal != null && _temWebView2)
+        {
             _tikTok.Ligar(canal);
+            _emojisDoTikTok.Comecar();
+        }
         else
             _tikTok.Desligar();
     }

@@ -63,6 +63,31 @@ public static class AmostrasDoTikTok
         return new Bruta("WebcastChatMessage", corpo.ParaBytes(), Historico: historico);
     }
 
+    /// <summary>
+    /// Uma mensagem de quem tem selos, como chegaram numa live em 2026-12-14: o de presentes duas vezes (só imagem e
+    /// completo, "No. 1" no fundo rosa) e o de nível (completo, com o número).
+    /// </summary>
+    public static Bruta MensagemComSelos(ulong id, string login, string texto)
+    {
+        const string presentes = "webcast-sg/new_top_gifter_version_2.png", nivel = "webcast-va/grade_badge_icon_lite_lv5_v1.png";
+        static byte[] Imagem(string caminho) => new ProtobufNovo()
+            .Texto(1, "https://p16-webcast.tiktokcdn.com/" + caminho + "~tplv-obj.image")
+            .Texto(1, "https://p19-webcast.tiktokcdn.com/" + caminho + "~tplv-obj.image")
+            .Texto(2, caminho).ParaBytes();
+        byte[] soImagem = new ProtobufNovo().Numero(1, 1).Bytes(20, new ProtobufNovo().Numero(1, 1).Bytes(2, Imagem(presentes)).ParaBytes()).ParaBytes();
+        byte[] completo = new ProtobufNovo().Numero(1, 4).Bytes(23, new ProtobufNovo()
+            .Numero(1, 4).Bytes(2, Imagem(presentes))
+            .Bytes(3, new ProtobufNovo().Texto(1, "pm_mt_badeg_notes_profile1").Texto(2, "No. 1").ParaBytes())
+            .Bytes(11, new ProtobufNovo().Texto(2, "#66FE2C55").ParaBytes()).ParaBytes()).ParaBytes();
+        byte[] doNivel = new ProtobufNovo().Numero(1, 4).Bytes(23, new ProtobufNovo()
+            .Numero(1, 4).Bytes(2, Imagem(nivel)).Texto(4, "5")
+            .Bytes(11, new ProtobufNovo().Texto(2, "#995F90EF").ParaBytes()).ParaBytes()).ParaBytes();
+        byte[] usuario = new ProtobufNovo().Numero(1, 555).Texto(3, login).Texto(38, login)
+            .Bytes(64, soImagem).Bytes(64, doNivel).Bytes(64, completo).ParaBytes();
+        var corpo = new ProtobufNovo().Bytes(1, Cabecalho(id)).Bytes(2, usuario).Texto(3, texto).Bytes(18, Identidade(false, false));
+        return new Bruta("WebcastChatMessage", corpo.ParaBytes());
+    }
+
     public static Bruta SoEmotes(ulong id, string login, params string[] imagens)
     {
         var corpo = new ProtobufNovo().Bytes(1, Cabecalho(id)).Bytes(2, Usuario(111, login, login));

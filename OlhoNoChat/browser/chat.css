@@ -5,10 +5,19 @@ html, body {
     height: 100%;
 }
 
-/* The "Fundo" of the orange bar, from 0 to 1 (the app sets it, ContratoComAPagina.Fundo): the cards and the name tags
-   follow it, so at the lowest Fundo they are gone and only the text is over the game (the user's call, 2026-12-14) */
+/* The "Fundo" of the orange bar, from 0 to 1 (the app sets it, ContratoComAPagina.Fundo). With the cards (the user's
+   calls, 2026-12-14): at 0% nothing, only the text over the game; up to 20% only the cards come in (dark, over the game)
+   and the window's own dark background stays off; from 20% on that background comes in, from 0 to 100%
+   (Janelas/Chat/LogicaJanelaChat.FaixaSoDosCartoes, the same 20%). The Linhas style and the other chats keep the
+   background straight from the Fundo.
+     --onc-cards  how much of the cards: 0 at 0%, all of it from 20% on
+     --onc-bg     the window's dark background: 0 up to 20%, then up to 1 at 100%
+     --onc-tag    how strong the name tag is: the Fundo itself, never under 30% once the cards are all there */
 :root {
     --onc-fundo: .65;
+    --onc-cards: min(1, calc(var(--onc-fundo) * 5));
+    --onc-bg: clamp(0, calc((var(--onc-fundo) - .2) * 1.25), 1);
+    --onc-tag: max(var(--onc-fundo), calc(var(--onc-cards) * .3));
 }
 
 body {
@@ -64,6 +73,25 @@ body {
 
 .emoticon {
     margin-bottom: -7px;
+}
+
+/* A TikTok badge (chat.js tiktokBadge): a small pill with the icon and a text on TikTok's color, as on its site */
+.tag.onc-tt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    width: auto;
+    box-sizing: border-box;
+    padding: 0 4px 0 2px;
+    border-radius: 4px;
+    font: 700 12px/18px "Segoe UI", Arial, sans-serif;
+    letter-spacing: 0;
+    color: #fff;
+}
+
+.onc-tt-badge img {
+    height: 14px;
+    width: auto;
 }
 
 /* An emote still downloading (chat.js emoteSettled): its name in gray holds its place, the image comes in when it
@@ -352,8 +380,8 @@ body.onc-multi .onc-platform {
    tints its card, a message from another channel (shared chat) has its card lightly tinted with that channel's color
    and the channel's picture in the tag with a ring in that color (the user's picks, 2026-12-13, after trying a tag in
    two colors and the picture pinned on the thread).
-   The card and the tag follow the Fundo of the orange bar (--onc-fundo, above): gone at 0%. The card is a faint light
-   layer, so it stands apart from the dark background.
+   The card and the tag follow the Fundo of the orange bar (--onc-cards, --onc-bg, --onc-tag, above): gone at 0%. Over
+   the game and over a not too dark background the card is dark; near black it is a faint light layer instead.
    The thread and the tag are see-through, like the rest of the chat over the game: the thread lets the game show
    (the card's background stops at the thread), the tag lets the card show.
    With "Agrupar mensagens seguidas" on (body.onc-group, its own switch: the user's call, 2026-12-13), a person's
@@ -372,7 +400,7 @@ body.onc-cards.onc-multi #chat_box .chat_line {
 }
 
 body.onc-cards #chat_box .chat_line:not(.onc-notice-line) {
-    --card-color: color-mix(in srgb, var(--user-color) calc(var(--onc-fundo) * 55%), transparent);
+    --card-color: color-mix(in srgb, var(--user-color) calc(var(--onc-tag) * 55%), transparent);
     position: relative;
     display: flex !important;
     flex-wrap: wrap;
@@ -381,9 +409,13 @@ body.onc-cards #chat_box .chat_line:not(.onc-notice-line) {
     border-left: 3px solid color-mix(in srgb, var(--user-color) 60%, transparent);
     /* Round on the left too: the thread follows the card's corners and ends rounded, top and bottom */
     border-radius: 6px;
-    /* A little lighter than the chat's dark background, so a card stands apart from it (the user's call, 2026-12-14):
-       the same faint step from a low Fundo up, none at 0% */
-    background: rgb(255 255 255 / min(.09, calc(var(--onc-fundo) * .4)));
+    /* Dark (a steady half) while the window's background is not too dark, then, once it is (--onc-bg .8 and up, about
+       84% of Fundo), a faint light layer instead. A jump on purpose: any gradual way from dark to light passes through
+       a card the same as the background (seen by the user between 60 and 75%, 2026-12-14) */
+    --onc-light-card: clamp(0, round(down, calc(var(--onc-bg) / .8), 1), 1);
+    background:
+        linear-gradient(rgb(255 255 255 / calc(.1 * var(--onc-light-card))) 0 0),
+        rgb(20 20 26 / calc(.5 * var(--onc-cards) * (1 - var(--onc-light-card))));
     background-clip: padding-box;
 }
 
@@ -415,11 +447,11 @@ body.onc-cards #chat_box .chat_line:not(.onc-notice-line) > .nick {
     border-bottom-right-radius: 6px;
     /* A gradient made from the person's one color: from it, at the thread, to the same color turned 45 degrees around the
        color wheel (as the print the user liked) */
-    background: linear-gradient(90deg, var(--card-color), oklch(from var(--user-color) l c calc(h + 45) / calc(var(--onc-fundo) * .55)));
+    background: linear-gradient(90deg, var(--card-color), oklch(from var(--user-color) l c calc(h + 45) / calc(var(--onc-tag) * .55)));
     /* Whole pixels: a line height with a fraction leaves a thin seam between the lines of a card */
     line-height: round(1.3em, 1px);
     /* White on a strong tag; as the tag fades with the Fundo, the name takes the person's color (all of it at 0%) */
-    color: color-mix(in oklab, #fff calc(var(--onc-fundo) * 100%), var(--user-color)) !important;
+    color: color-mix(in oklab, #fff calc(var(--onc-tag) * 100%), var(--user-color)) !important;
 }
 
 /* Another channel: the card keeps the normal color (user's call, 2026-12-14: the picture is sign enough), the channel's
@@ -555,7 +587,7 @@ body.onc-cards #chat_box .chat_line:is(.onc-other-channel, .onc-superchat)::befo
 }
 
 body.onc-cards #chat_box .chat_line.onc-superchat {
-    background: color-mix(in srgb, var(--superchat-color) 22%, rgb(20 20 26 / calc(var(--onc-fundo) * .6)));
+    background: color-mix(in srgb, var(--superchat-color) 22%, rgb(20 20 26 / calc(var(--onc-cards) * .6)));
 }
 
 /* A notice: its whole card is tinted with the platform's color, so it needs no bar (user's call, 2026-12-13); the
@@ -563,7 +595,7 @@ body.onc-cards #chat_box .chat_line.onc-superchat {
 body.onc-cards #chat_box .chat_line.onc-notice-line {
     padding-left: 10px !important;
     border-radius: 6px;
-    background: color-mix(in srgb, var(--notice-color) 14%, rgb(20 20 26 / calc(var(--onc-fundo) * .6)));
+    background: color-mix(in srgb, var(--notice-color) 14%, rgb(20 20 26 / calc(var(--onc-cards) * .6)));
 }
 
 body.onc-cards #chat_box .chat_line.onc-notice-line::before {
@@ -794,8 +826,9 @@ body.onc-links-on .onc-when-click {
 }
 
 /* "Mostrar viewers" without the borders (chat.js "Viewers"): at the top right over the chat, one platform under the
-   other and the sum last (only with more than one), each on its own background the size of its text; the scroll mode
-   banner goes under them (--onc-viewers-h) */
+   other and the sum last (only with more than one); the scroll mode banner goes under them (--onc-viewers-h). No
+   background at all (the user's call, 2026-12-14): the letters have the chat's black outline, so they read over the
+   game and over the messages */
 #onc-viewers {
     position: fixed;
     top: 5px;
@@ -808,7 +841,7 @@ body.onc-links-on .onc-when-click {
     color: #fff;
     font: 700 18px/24px "Segoe UI", Arial, sans-serif;
     letter-spacing: 0;
-    text-shadow: none;
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
     white-space: nowrap;
     pointer-events: none;
 }
@@ -816,9 +849,7 @@ body.onc-links-on .onc-when-click {
 #onc-viewers .onc-viewers-item, #onc-viewers .onc-viewers-total {
     display: inline-flex;
     align-items: center;
-    background: rgba(20, 20, 20, .8);
-    border-radius: 10px;
-    padding: 2px 10px;
+    padding: 2px 2px;
 }
 
 #onc-viewers .onc-platform {

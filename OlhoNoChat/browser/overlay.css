@@ -123,6 +123,26 @@ body:not(.ov-badges) .ov-line .badges {
     vertical-align: -.12em;
 }
 
+/* A TikTok badge (chat.js tiktokBadge): the pill with the icon and the text, in the overlay's size */
+.ov-line .tag.onc-tt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .15em;
+    height: 1.1em;
+    padding: 0 .3em 0 .15em;
+    border-radius: .25em;
+    font-size: .7em;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: .05em;
+}
+
+.ov-line .tag.onc-tt-badge img {
+    height: .85em;
+    margin: 0;
+    vertical-align: 0;
+}
+
 .ov-line .emoticon {
     width: auto;
     height: 1.5em;

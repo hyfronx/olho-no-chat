@@ -126,7 +126,7 @@ public partial class BarraDeCima : UserControl
         string escuro = $"{porcentagem}%";
 
         ajusteTamanhoDoTexto.Mostrar(tamanhoDoTexto, texto);
-        // A porcentagem inteira, como aparece: a rodinha e as setas andam de 5 em 5 a partir dela
+        // A porcentagem inteira, como aparece: a rodinha e as setas andam de 1 em 1 a partir dela
         ajusteFundo.Mostrar(porcentagem, escuro);
         AutomationProperties.SetHelpText(botaoTamanhoDoTexto, texto);
         AutomationProperties.SetHelpText(botaoFundo, escuro);

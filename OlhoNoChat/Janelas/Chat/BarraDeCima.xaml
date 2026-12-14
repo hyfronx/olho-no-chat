@@ -376,7 +376,7 @@
                VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
             <!-- Em porcentagem; gravado de 0 a 255 -->
             <chat:PainelDeAjuste x:Name="ajusteFundo" LayoutTransform="{DynamicResource EscalaDaInterface}" Nome="Fundo" Titulo="Fundo do chat"
-                                 Minimo="0" Maximo="100" Passo="5" PassoDoTeclado="5" PassoDaRodinha="5"
+                                 Minimo="0" Maximo="100" Passo="1" PassoDoTeclado="1" PassoDaRodinha="1"
                                  LegendaMenor="transparente" LegendaMaior="escuro">
                 <chat:PainelDeAjuste.Icone>
                     <ContentControl Template="{StaticResource IconeDoFundo}" />

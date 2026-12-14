@@ -361,7 +361,7 @@
             twitchUser: tags['user-id'] ? { id: tags['user-id'], badges: tags.badges || '' } : null,
             reply,
             parts: addOtherEmotes(parts)
-        }, tags.badges || '');
+        }, tags.badges || '', sourceBadges(tags, sourceRoom));
     }
 
     // --- Replies -------------------------------------------------------------------------------------
@@ -481,7 +481,7 @@
             bot: kind === 'announcement' && (isTwitchBot(login, tags.badges) || /bot$/.test(login)),
             parts: addOtherEmotes(splitAtPlaces(text, twitchEmotePlaces(tags.emotes))),
             notice
-        }, tags.badges || '');
+        }, tags.badges || '', sourceBadges(tags, sourceRoom));
     }
 
     // What the line says after the name, as the Twitch site says it in Portuguese: texts, and the values that change
@@ -555,7 +555,7 @@
     // ivr.fi too. A badge not found anywhere is left out; subscriber falls back to the default one.
     // A line shown before the badges arrived gets them when they do.
 
-    const badgeSets = { global: {}, liveGlobal: {}, channel: {} };
+    const badgeSets = { global: {}, liveGlobal: {}, channel: {}, rooms: new Map() }; // rooms: room id -> that channel's
     const BADGE_IMAGE_ID = /\/badges\/v1\/([0-9a-f-]+)\//;
 
     fetch('badges-globais.json')
@@ -565,6 +565,7 @@
 
     // ivr.fi's list ([{ set_id, versions: [{ id, image_url_1x }] }]) as { set: { version: image id } }
     function loadIvrBadges(url, target, what) {
+        const store = typeof target === 'function' ? target : sets => { badgeSets[target] = sets; };
         fetch(url)
             .then(response => response.ok ? response.json() : [])
             .then(list => {
@@ -573,7 +574,7 @@
                     const m = BADGE_IMAGE_ID.exec(version.image_url_1x || '');
                     if (m) (sets[set.set_id] ??= {})[version.id] = m[1];
                 }));
-                badgeSets[target] = sets;
+                store(sets);
                 refreshBadges();
             })
             .catch(e => console.warn('[ONC] Could not load the ' + what + ' badges', e));
@@ -582,25 +583,44 @@
     loadIvrBadges('https://api.ivr.fi/v2/twitch/badges/global', 'liveGlobal', 'current global');
     if (channel) loadIvrBadges('https://api.ivr.fi/v2/twitch/badges/channel?login=' + encodeURIComponent(channel), 'channel', 'channel');
 
-    function badgeImageId(set, version) {
-        return badgeSets.channel[set]?.[version] || badgeSets.liveGlobal[set]?.[version] || badgeSets.global[set]?.[version]
+    // A badge of a shared chat message carries the channel it was sent from ("subscriber/12@<room id>", see
+    // sourceBadges): its subscriber and bits pictures are that channel's own, never the open channel's
+    function badgeImageId(set, version, room) {
+        const own = room ? badgeSets.rooms.get(room) : badgeSets.channel;
+        return own?.[set]?.[version] || badgeSets.liveGlobal[set]?.[version] || badgeSets.global[set]?.[version]
             || (set === 'subscriber' ? badgeSets.liveGlobal.subscriber?.['0'] || badgeSets.global.subscriber?.['0'] : null);
+    }
+
+    // The badges someone has in the channel a shared chat message was typed in (Twitch sends them as "source-badges",
+    // as its own chat shows them), each marked with that channel; without them, the badges of the open channel
+    function sourceBadges(tags, sourceRoom) {
+        const list = sourceRoom && tags['source-badges'] !== undefined ? tags['source-badges'] : null;
+        if (list === null) return tags.badges || '';
+        return list.split(',').filter(Boolean).map(badge => badge + '@' + sourceRoom).join(',');
+    }
+
+    function loadRoomBadges(room, login) {
+        if (badgeSets.rooms.has(room)) return;
+        badgeSets.rooms.set(room, {});
+        loadIvrBadges('https://api.ivr.fi/v2/twitch/badges/channel?login=' + encodeURIComponent(login),
+            sets => badgeSets.rooms.set(room, sets), 'shared chat channel');
     }
 
     function fillBadges(span) {
         span.replaceChildren();
         span.dataset.badges.split(',').forEach(badge => {
-            const [set, version] = badge.split('/');
-            const img = set === 'kickimg' ? kickBadge(version) : twitchBadge(set, version);
+            const [set, rest = ''] = badge.split('/');
+            const [version, room] = rest.split('@');
+            const img = set === 'kickimg' ? kickBadge(version) : set === 'ttbadge' ? tiktokBadge(version) : twitchBadge(set, version, room);
             if (!img) return;
-            img.className = 'tag ' + set + '-' + version;
+            img.className = (img.className ? img.className + ' ' : '') + 'tag ' + set + '-' + version;
             img.alt = set;
             span.append(img);
         });
     }
 
-    function twitchBadge(set, version) {
-        const imageId = badgeImageId(set, version);
+    function twitchBadge(set, version, room) {
+        const imageId = badgeImageId(set, version, room);
         if (!imageId) return null;
         const base = 'https://static-cdn.jtvnw.net/badges/v1/' + imageId + '/';
         const img = document.createElement('img');
@@ -654,6 +674,8 @@
                 if (!user || !user.logo) return;
                 // The small size of Twitch's profile pictures (the API gives the 600x600 one)
                 sourceChannels.set(room, { name: user.displayName || user.login, picture: user.logo.replace('600x600', '70x70') });
+                // That channel's own badge pictures (subscriber, bits) for the badges sent from it
+                if (user.login) loadRoomBadges(room, user.login);
                 const selector = `.onc-source[data-room="${CSS.escape(room)}"]`;
                 [...box.querySelectorAll(selector), ...newLines.querySelectorAll(selector)].forEach(span => {
                     fillSource(span);
@@ -2257,9 +2279,64 @@
             action: false,
             bot: !m.kind && /bot$/.test(login),
             command,
-            parts: m.parts || [],
+            parts: withTikTokEmojis(m.parts || []),
             notice: m.notice || ''
-        }, TIKTOK_ROLE_BADGES[m.role] || '', '');
+        }, TIKTOK_ROLE_BADGES[m.role] || '', (m.badges || []).map(b => b && b.src ? tiktokBadgeId(b) : '').filter(Boolean).join(','));
+    }
+
+    // TikTok's emojis: its site turns "[thanks]", "[wow]"... into pictures it carries in its own code; the app reads
+    // them from there (TikTok/EmojisDoTikTok.cs) and sends them here (tiktokEmojis). A name not on the list stays text.
+    let tiktokEmojiList = null; // { name: data URI }
+    let tiktokEmojiPattern = null;
+
+    function setTikTokEmojis(list) {
+        const valid = {};
+        Object.entries(list || {}).forEach(([name, src]) => {
+            if (/^\w+$/.test(name) && /^data:image\/(png|webp|gif|jpeg);base64,/.test(String(src))) valid[name] = String(src);
+        });
+        const names = Object.keys(valid);
+        tiktokEmojiList = names.length ? valid : null;
+        tiktokEmojiPattern = names.length ? new RegExp('\\[(' + names.join('|') + ')\\]', 'g') : null;
+    }
+
+    function withTikTokEmojis(parts) {
+        if (!tiktokEmojiPattern) return parts;
+        return parts.flatMap(part => {
+            if (typeof part !== 'string') return [part];
+            return part.split(tiktokEmojiPattern).map((piece, i) =>
+                i % 2 === 1 ? { emote: { src: tiktokEmojiList[piece] }, name: '[' + piece + ']' } : piece).filter(piece => piece !== '');
+        });
+    }
+
+    // TikTok's badges (the app reads them, TikTok/QuadrosDoTikTok.cs): a small pill with the icon, a text ("Nº 1" of the
+    // top gifters, the level's number) and TikTok's background color, as on its site. Kept by a number like Kick's
+    // pictures: the badges of a line are a text ("ttbadge/0,ttbadge/3", see fillBadges).
+    const tiktokBadges = [];
+    const tiktokBadgeIds = new Map();
+
+    function tiktokBadgeId(b) {
+        const badge = { src: String(b.src), text: String(b.text || ''), color: String(b.color || '') };
+        const key = badge.src + '|' + badge.text + '|' + badge.color;
+        let id = tiktokBadgeIds.get(key);
+        if (id === undefined) {
+            id = tiktokBadges.push(badge) - 1;
+            tiktokBadgeIds.set(key, id);
+        }
+        return 'ttbadge/' + id;
+    }
+
+    function tiktokBadge(id) {
+        const badge = tiktokBadges[Number(id)];
+        if (!badge) return null;
+        const pill = document.createElement('span');
+        pill.className = 'onc-tt-badge';
+        if (badge.color) pill.style.backgroundColor = badge.color;
+        const icon = document.createElement('img');
+        icon.src = badge.src;
+        icon.alt = '';
+        pill.append(icon);
+        if (badge.text) pill.append(Object.assign(document.createElement('span'), { textContent: badge.text }));
+        return pill;
     }
 
     // --- Kick (Chat Multiplataforma) ----------------------------------------------------------------
@@ -2435,6 +2512,11 @@
             if (what.all) removeLines('.chat_line[data-id^="kick-"]');
             else if (what.id) deleteLines(`.chat_line[data-id="${CSS.escape('kick-' + what.id)}"]`);
             else if (what.login) deleteLines(`.chat_line[data-id^="kick-"][data-nick="${CSS.escape(String(what.login).toLowerCase())}"]`);
+        },
+
+        // TikTok's emojis ({ name: data URI }), read by the app from TikTok's site
+        tiktokEmojis(list) {
+            setTikTokEmojis(list);
         },
 
         // A message of the TikTok chat (Chat Multiplataforma)

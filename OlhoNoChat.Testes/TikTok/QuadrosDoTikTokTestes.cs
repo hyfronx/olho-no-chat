@@ -56,6 +56,26 @@ public class QuadrosDoTikTokTestes
     }
 
     [Fact]
+    public void Chat_SelosComoNoSite()
+    {
+        ItemDoTikTok item = Assert.Single(Ler(Quadro(1, MensagemComSelos(2001, "viewer2", "oi"))).Mensagens);
+
+        // O de presentes só imagem fica de fora (o completo tem o mesmo ícone); "No. 1" como o site em português
+        Assert.Equal(
+            [
+                new SeloDoTikTok("https://p16-webcast.tiktokcdn.com/webcast-va/grade_badge_icon_lite_lv5_v1.png~tplv-obj.image", "5", "#5F90EF99"),
+                new SeloDoTikTok("https://p16-webcast.tiktokcdn.com/webcast-sg/new_top_gifter_version_2.png~tplv-obj.image", "Nº 1", "#FE2C5566"),
+            ],
+            item.Selos);
+    }
+
+    [Fact]
+    public void Chat_SemSelos_Nulo()
+    {
+        Assert.Null(Assert.Single(Ler(Quadro(1, MensagemDoChat(1, "viewer1", "oi"))).Mensagens).Selos);
+    }
+
+    [Fact]
     public void Chat_SemApelido_UsaOArroba()
     {
         ItemDoTikTok item = Assert.Single(Ler(Quadro(1, MensagemDoChat(1, "viewer2", "oi", nome: ""))).Mensagens);

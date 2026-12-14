@@ -15,8 +15,16 @@ public enum PapelNoTikTok
 /// <summary>
 /// Uma mensagem do chat de uma live do TikTok: texto e emotes da live (a imagem) na ordem em que aparecem.
 /// <see cref="Login"/> é o @ (sem o @, em minúsculas), <see cref="Nome"/> o apelido que o TikTok mostra.
+/// <see cref="Selos"/>: os selos de quem mandou, na ordem do TikTok (null quando não tem nenhum).
 /// </summary>
-public sealed record ItemDoTikTok(string Id, string IdDoUsuario, string Login, string Nome, PapelNoTikTok Papel, IReadOnlyList<ParteDoTikTok> Partes);
+public sealed record ItemDoTikTok(string Id, string IdDoUsuario, string Login, string Nome, PapelNoTikTok Papel,
+    IReadOnlyList<ParteDoTikTok> Partes, IReadOnlyList<SeloDoTikTok>? Selos = null);
+
+/// <summary>
+/// Um selo do TikTok ao lado do nome: o ícone, um texto (o "Nº 1" de quem mais deu presentes, o número do nível; vazio
+/// num selo só de imagem) e a cor do fundo em CSS (<c>#RRGGBBAA</c>, ou vazio).
+/// </summary>
+public sealed record SeloDoTikTok(string Imagem, string Texto, string Cor);
 
 /// <summary>Um pedaço da mensagem: texto, ou um emote da live (<see cref="Imagem"/>).</summary>
 public sealed record ParteDoTikTok(string Texto, string? Imagem = null);
@@ -216,8 +224,61 @@ public static class QuadrosDoTikTok
             : identidade?.Sim(5) == true ? PapelNoTikTok.Moderador
             : identidade?.Sim(2) == true ? PapelNoTikTok.Assinante
             : PapelNoTikTok.Nenhum;
-        return new ItemDoTikTok(id, idDoUsuario, login, nome, papel, partes);
+        return new ItemDoTikTok(id, idDoUsuario, login, nome, papel, partes, Selos(usuario));
     }
+
+    // Os selos de quem mandou (campo 64 do usuário, um por selo; 1 = o tipo). Visto em 2026-12-14 numa live:
+    // - completo (23): ícone (2: endereços em 1, o caminho em 2), texto (3: chave 1, texto padrão 2; o "No. 1" de quem
+    //   mais deu presentes), número (4: o nível) e a cor do fundo (11: em 2, "#AARRGGBB");
+    // - só imagem (20: a imagem em 2). O TikTok manda o selo de presentes duas vezes, só imagem e completo, e o site
+    //   mostra só o completo: um só imagem com o mesmo ícone de um completo fica de fora.
+    // Selos de outros tipos (só texto) ficam de fora até aparecer um.
+    private static IReadOnlyList<SeloDoTikTok>? Selos(Protobuf? usuario)
+    {
+        if (usuario == null)
+            return null;
+        var completos = new List<(string Caminho, SeloDoTikTok Selo)>();
+        var soImagem = new List<(string Caminho, SeloDoTikTok Selo)>();
+        var ordem = new List<(string Caminho, SeloDoTikTok Selo)>();
+        foreach (Protobuf selo in usuario.Mensagens(64))
+        {
+            if (selo.Mensagem(23) is { } completo && ImagemDoSelo(completo.Mensagem(2)) is var (caminho, imagem))
+            {
+                string texto = completo.Mensagem(3)?.Texto(2).Trim() is { Length: > 0 } t ? t : completo.Texto(4).Trim();
+                // Como o site em português mostra: "No. 1" vira "Nº 1"
+                if (texto.StartsWith("No. ", StringComparison.Ordinal))
+                    texto = "Nº " + texto[4..];
+                var item = (caminho, new SeloDoTikTok(imagem, texto, CorDoSelo(completo.Mensagem(11)?.Texto(2))));
+                completos.Add(item);
+                ordem.Add(item);
+            }
+            else if (selo.Mensagem(20) is { } figura && ImagemDoSelo(figura.Mensagem(2)) is var (caminhoDaFigura, imagemDaFigura))
+            {
+                var item = (caminhoDaFigura, new SeloDoTikTok(imagemDaFigura, string.Empty, string.Empty));
+                soImagem.Add(item);
+                ordem.Add(item);
+            }
+        }
+        var selos = ordem
+            .Where(s => !soImagem.Contains(s) || !completos.Any(c => c.Caminho == s.Caminho))
+            .Select(s => s.Selo)
+            .ToList();
+        return selos.Count > 0 ? selos : null;
+    }
+
+    // A imagem de um selo: o primeiro endereço (1) e o caminho (2, igual nos dois servidores)
+    private static (string Caminho, string Endereco)? ImagemDoSelo(Protobuf? imagem)
+    {
+        string endereco = imagem?.Texto(1) ?? string.Empty;
+        if (!endereco.StartsWith("https://", StringComparison.Ordinal))
+            return null;
+        string caminho = imagem!.Texto(2);
+        return (caminho.Length > 0 ? caminho : endereco, endereco);
+    }
+
+    // "#AARRGGBB" do TikTok para o CSS ("#RRGGBBAA"); outra coisa vira vazio
+    private static string CorDoSelo(string? cor) =>
+        cor is { Length: 9 } && cor[0] == '#' && cor.Skip(1).All(Uri.IsHexDigit) ? "#" + cor[3..] + cor[1..3] : string.Empty;
 
     // O texto com os emotes da live no lugar deles: cada emote diz a posição (em caracteres do texto) onde entra
     private static List<ParteDoTikTok> Partes(string texto, IEnumerable<Protobuf> emotesComPosicao)

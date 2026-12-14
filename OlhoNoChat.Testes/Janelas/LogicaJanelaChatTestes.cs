@@ -136,6 +136,20 @@ public class LogicaJanelaChatTestes
         Assert.Equal(esperado, logica.OpacidadeDoFundo(fundo), 6);
     }
 
+    [Theory]
+    [InlineData(0, 0.0)]      // nada
+    [InlineData(13, 0.0)]     // ~5%: só os cartões
+    [InlineData(51, 0.0)]     // 20%: ainda só os cartões
+    [InlineData(153, 0.5)]    // 60%: metade do fundo
+    [InlineData(255, 1.0)]
+    public void OpacidadeDoFundo_ComCartoes_ComecaSoComOsCartoes(byte fundo, double esperado)
+    {
+        var logica = new LogicaJanelaChat();
+        logica.OcultarBordas();
+
+        Assert.Equal(esperado, logica.OpacidadeDoFundo(fundo, cartoes: true), 6);
+    }
+
     [Fact]
     public void BarraDeTarefas_SoSomeComBordasOcultasEAOpcaoLigada()
     {

@@ -121,7 +121,17 @@ public sealed class ContratoComAPaginaTestes
             [new ParteDoTikTok("oi "), new ParteDoTikTok("", "https://exemplo.com/e.webp")]);
 
         Assert.Equal(
-            """window.oncChat && window.oncChat.addTikTok && window.oncChat.addTikTok({"id":"123","login":"viewer1","name":"Viewer Um","role":"moderator","parts":["oi ",{"emote":{"src":"https://exemplo.com/e.webp"},"name":""}]});""",
+            """window.oncChat && window.oncChat.addTikTok && window.oncChat.addTikTok({"id":"123","login":"viewer1","name":"Viewer Um","role":"moderator","parts":["oi ",{"emote":{"src":"https://exemplo.com/e.webp"},"name":""}],"badges":[]});""",
+            ContratoComAPagina.AdicionarDoTikTok(item));
+    }
+
+    [Fact]
+    public void AdicionarDoTikTok_Selos()
+    {
+        var item = new ItemDoTikTok("1", "2", "viewer1", "viewer1", PapelNoTikTok.Nenhum, [new ParteDoTikTok("oi")],
+            [new SeloDoTikTok("https://exemplo.com/s.png", "Nº 1", "#FE2C5566")]);
+
+        Assert.Contains("\"badges\":[{\"src\":\"https://exemplo.com/s.png\",\"text\":\"N\\u00BA 1\",\"color\":\"#FE2C5566\"}]",
             ContratoComAPagina.AdicionarDoTikTok(item));
     }
 

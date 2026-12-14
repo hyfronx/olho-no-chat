@@ -57,10 +57,22 @@ public sealed class LogicaJanelaChat
     /// <summary>A rolagem da página do Padrão: liberada quando a janela aceita cliques; o aviso só no modo rolagem.</summary>
     public (bool Ligado, bool Aviso) RolagemDaPagina => (BordasVisiveis || ModoRolagem, MolduraLaranja);
 
-    /// <summary>O fundo escuro: <paramref name="fundo"/> de 0 a 255. Em 0% com a janela clicável vira 1%, para receber cliques.</summary>
-    public double OpacidadeDoFundo(byte fundo)
+    /// <summary>
+    /// Com os cartões (Padrão), o começo do Fundo, até esta fração, mostra só os cartões: o fundo escuro da janela só
+    /// começa depois (pedido do usuário, 2026-12-14). A página faz a mesma conta (browser/chat.css, --onc-bg).
+    /// </summary>
+    public const double FaixaSoDosCartoes = 0.2;
+
+    /// <summary>
+    /// O fundo escuro: <paramref name="fundo"/> de 0 a 255. Com <paramref name="cartoes"/>, de 0 até
+    /// <see cref="FaixaSoDosCartoes"/> ele fica sem fundo (só os cartões aparecem) e depois vai de 0 a 100%. Em 0% com a
+    /// janela clicável vira 1%, para receber cliques.
+    /// </summary>
+    public double OpacidadeDoFundo(byte fundo, bool cartoes = false)
     {
         double opacidade = fundo / 255.0;
+        if (cartoes)
+            opacidade = Math.Clamp((opacidade - FaixaSoDosCartoes) / (1 - FaixaSoDosCartoes), 0, 1);
         return opacidade <= 0 && (BordasVisiveis || ModoRolagem) ? 0.01 : opacidade;
     }
 

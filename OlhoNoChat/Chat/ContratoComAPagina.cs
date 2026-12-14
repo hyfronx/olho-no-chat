@@ -251,9 +251,18 @@ public static class ContratoComAPagina
                 _ => string.Empty,
             },
             parts = item.Partes.Select(p => p.Imagem == null ? (object)p.Texto : new { emote = new { src = p.Imagem }, name = "" }),
+            // Os selos do TikTok (ícone, texto, cor do fundo), na ordem do site
+            badges = (item.Selos ?? []).Select(s => new { src = s.Imagem, text = s.Texto, color = s.Cor }),
         });
         return $"window.oncChat && window.oncChat.addTikTok && window.oncChat.addTikTok({json});";
     }
+
+    /// <summary>
+    /// Os emojis do TikTok (nome sem colchetes → imagem em data URI, TikTok/EmojisDoTikTok.cs): a página troca cada
+    /// <c>[nome]</c> das mensagens do TikTok pela imagem.
+    /// </summary>
+    public static string EmojisDoTikTok(IReadOnlyDictionary<string, string> emojis) =>
+        $"window.oncChat && window.oncChat.tiktokEmojis && window.oncChat.tiktokEmojis({JsonSerializer.Serialize(emojis)});";
 
     /// <summary>
     /// Um aviso do TikTok (Chat Multiplataforma), no formato dos avisos da Twitch: o texto em partes, com os valores (o
