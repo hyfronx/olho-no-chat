@@ -549,11 +549,13 @@
     // --- Badges --------------------------------------------------------------------------------------
     // The "badges" tag of a message ("moderator/1,subscriber/12") names each badge; its picture comes from the
     // channel's own badges (subscriber, bits), then from the global ones. The global ones ship with the app
-    // (badges-globais.json, made by ferramentas\atualizar_badges.ps1); the channel's come from ivr.fi, a public
-    // community API. A badge not found in either is left out; subscriber falls back to the default one.
+    // (badges-globais.json, made by ferramentas\atualizar_badges.ps1) and are also read fresh from ivr.fi, a public
+    // community API, when the page opens: Twitch keeps making new ones (event badges like "Gold Recap", seen missing
+    // on 2026-12-14), and the list in the app is only the fallback when that read fails. The channel's come from
+    // ivr.fi too. A badge not found anywhere is left out; subscriber falls back to the default one.
     // A line shown before the badges arrived gets them when they do.
 
-    const badgeSets = { global: {}, channel: {} };
+    const badgeSets = { global: {}, liveGlobal: {}, channel: {} };
     const BADGE_IMAGE_ID = /\/badges\/v1\/([0-9a-f-]+)\//;
 
     fetch('badges-globais.json')
@@ -561,8 +563,9 @@
         .then(sets => { badgeSets.global = sets; refreshBadges(); })
         .catch(e => console.warn('[ONC] Could not load the global badges', e));
 
-    if (channel) {
-        fetch('https://api.ivr.fi/v2/twitch/badges/channel?login=' + encodeURIComponent(channel))
+    // ivr.fi's list ([{ set_id, versions: [{ id, image_url_1x }] }]) as { set: { version: image id } }
+    function loadIvrBadges(url, target, what) {
+        fetch(url)
             .then(response => response.ok ? response.json() : [])
             .then(list => {
                 const sets = {};
@@ -570,15 +573,18 @@
                     const m = BADGE_IMAGE_ID.exec(version.image_url_1x || '');
                     if (m) (sets[set.set_id] ??= {})[version.id] = m[1];
                 }));
-                badgeSets.channel = sets;
+                badgeSets[target] = sets;
                 refreshBadges();
             })
-            .catch(e => console.warn('[ONC] Could not load the channel badges', e));
+            .catch(e => console.warn('[ONC] Could not load the ' + what + ' badges', e));
     }
 
+    loadIvrBadges('https://api.ivr.fi/v2/twitch/badges/global', 'liveGlobal', 'current global');
+    if (channel) loadIvrBadges('https://api.ivr.fi/v2/twitch/badges/channel?login=' + encodeURIComponent(channel), 'channel', 'channel');
+
     function badgeImageId(set, version) {
-        return badgeSets.channel[set]?.[version] || badgeSets.global[set]?.[version]
-            || (set === 'subscriber' ? badgeSets.global.subscriber?.['0'] : null);
+        return badgeSets.channel[set]?.[version] || badgeSets.liveGlobal[set]?.[version] || badgeSets.global[set]?.[version]
+            || (set === 'subscriber' ? badgeSets.liveGlobal.subscriber?.['0'] || badgeSets.global.subscriber?.['0'] : null);
     }
 
     function fillBadges(span) {
