@@ -405,8 +405,11 @@
 
         const selector = `.chat_line[data-id="${CSS.escape(reply.id)}"]:not(.onc-deleted) > .message`;
         const shown = box.querySelector(selector) || newLines.querySelector(selector);
-        if (shown) text.append(...[...shown.childNodes].map(node => node.cloneNode(true)));
-        else {
+        if (shown) {
+            text.append(...[...shown.childNodes].map(node => node.cloneNode(true)));
+            // A copy of an emote still downloading watches for it too
+            text.querySelectorAll('img.onc-loading').forEach(watchEmote);
+        } else {
             appendParts(text, addOtherEmotes([reply.body]));
             linkify(text);
         }
@@ -1121,20 +1124,26 @@
     }
 
     // An emote that was still downloading when its line was made (.onc-loading, its name before it in .onc-emote-wait):
-    // when it comes, the image takes the name's place; if it never comes, the name stays. One listener for the whole
-    // page (load and error don't bubble: caught on the way down), so copies of a line (a reply above, the AutoMod card)
-    // swap too.
-    function emoteSettled(e) {
-        const img = e.target;
-        if (!(img instanceof HTMLImageElement) || !img.classList.contains('onc-loading')) return;
-        if (e.type === 'error') return;
+    // when it comes, the image takes the name's place; if it never comes, the name stays. Listened on the image itself:
+    // a new line waits off the page for a moment (newLines, see scheduleLayout), and a fast emote (Twitch's own) comes
+    // right then, where a listener on the page would never hear it.
+    function watchEmote(img) {
+        if (img.complete) {
+            emoteSettled(img);
+            return;
+        }
+        img.addEventListener('load', () => emoteSettled(img), { once: true });
+    }
+
+    function emoteSettled(img) {
+        if (!img.classList.contains('onc-loading') || !img.naturalWidth) return;
         img.classList.remove('onc-loading');
         const wait = img.previousElementSibling;
         if (wait && wait.classList.contains('onc-emote-wait')) wait.remove();
-        // (the chat's own load listener, further down, keeps the newest line in view)
+        // The image can be a little taller than its name: the newest line stays in view (the chat's own load listener
+        // ran before this swap)
+        if (box.contains(img) && pinned && pause === 'live') scrollToBottom();
     }
-    document.addEventListener('load', emoteSettled, true);
-    document.addEventListener('error', emoteSettled, true);
 
     // The parts of a message (text, emotes, GIFs, cheers) into an element
     function appendParts(target, parts) {
@@ -1170,6 +1179,7 @@
                     wait.textContent = part.name;
                     img.classList.add('onc-loading');
                     target.append(wait);
+                    watchEmote(img);
                 }
                 target.append(img);
             }

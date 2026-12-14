@@ -121,6 +121,14 @@ public static class ContratoComAPagina
         })({{JsonDeConfiguracoes(opcoes)}}, {{JsonSerializer.Serialize(css)}});
         """;
 
+    /// <summary>
+    /// O "Fundo" da barra laranja (0 a 255) na página do Padrão, de 0 a 1: os cartões e a etiqueta do nome acompanham
+    /// (no mínimo somem). Ao vivo, sem recarregar.
+    /// </summary>
+    public static string Fundo(byte fundo) =>
+        "document.documentElement.style.setProperty('--onc-fundo', '" +
+        (fundo / 255.0).ToString("0.###", CultureInfo.InvariantCulture) + "');";
+
     /// <summary>Um aviso do app no balão de estado do chat (nunca vai para o overlay da live).</summary>
     public static string AvisoDoApp(string texto) =>
         $"window.oncChat && window.oncChat.appNotice && window.oncChat.appNotice({JsonSerializer.Serialize(texto)});";

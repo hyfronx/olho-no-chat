@@ -467,6 +467,7 @@ public partial class JanelaChat : Window
             return;
 
         MostrarViewersNaPagina();
+        _navegador.Executar(ContratoComAPagina.Fundo(Opcoes.Fundo));
         (bool ligado, bool aviso) = _logica.RolagemDaPagina;
         Atalho? atalho = Opcoes.AtalhoModoRolagem;
         _navegador.Executar(ContratoComAPagina.ModoRolagem(ligado, aviso, Atalho.Existe(atalho) ? atalho.ToString() : string.Empty));
@@ -576,6 +577,9 @@ public partial class JanelaChat : Window
         {
             Opcoes.Fundo = fundo;
             fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo);
+            // Os cartões e a etiqueta do nome do Padrão acompanham o fundo
+            if (_navegador.Pagina is ChatPadrao)
+                _navegador.Executar(ContratoComAPagina.Fundo(Opcoes.Fundo));
             _arquivo.GravarDaquiAPouco();
         }
         barraDeCima.MostrarValores(Opcoes.TamanhoDoTexto, Opcoes.Fundo);
