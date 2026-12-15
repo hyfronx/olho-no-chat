@@ -135,6 +135,11 @@
                     element.removeAttribute(attribute.name);
             });
         });
+        // An emote the chat was still downloading when it sent the line (chat.js appendParts): hidden there until its
+        // own load listener, which the HTML doesn't carry. Here the image shows as it arrives (if it never does, its
+        // alt shows the name)
+        root.querySelectorAll('.onc-emote-wait').forEach(wait => wait.remove());
+        root.querySelectorAll('img.onc-loading').forEach(img => img.classList.remove('onc-loading'));
     }
 
     // The switches of "Avisos na live"

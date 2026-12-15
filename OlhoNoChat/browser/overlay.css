@@ -150,11 +150,6 @@ body:not(.ov-badges) .ov-line .badges {
     vertical-align: middle;
 }
 
-/* The gray name the chat shows while an emote downloads (chat.js emoteSettled): the live shows the image itself */
-.ov-line .onc-emote-wait {
-    display: none;
-}
-
 .ov-line .onc-gif {
     max-height: 6em;
 }
