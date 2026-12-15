@@ -137,17 +137,26 @@ public class LogicaJanelaChatTestes
     }
 
     [Theory]
-    [InlineData(0, 0.0)]      // nada
-    [InlineData(13, 0.0)]     // ~5%: só os cartões
-    [InlineData(51, 0.0)]     // 20%: ainda só os cartões
-    [InlineData(153, 0.5)]    // 60%: metade do fundo
-    [InlineData(255, 1.0)]
-    public void OpacidadeDoFundo_ComCartoes_ComecaSoComOsCartoes(byte fundo, double esperado)
+    [InlineData(0, false, false, 0.0)]
+    [InlineData(255, false, false, 0.0)]  // nem com o Fundo no máximo: o Fundo vale só para os cartões
+    [InlineData(255, true, false, 0.01)]  // bordas visíveis: 1% para receber cliques
+    [InlineData(0, true, true, LogicaJanelaChat.FundoAoRedimensionar)]   // redimensionando: o fundo leve
+    [InlineData(255, true, true, LogicaJanelaChat.FundoAoRedimensionar)] // o mesmo com qualquer Fundo
+    public void OpacidadeDoFundo_ComCartoes_SoOFundoLeveAoRedimensionar(byte fundo, bool bordas, bool redimensionando, double esperado)
     {
         var logica = new LogicaJanelaChat();
-        logica.OcultarBordas();
+        if (!bordas)
+            logica.OcultarBordas();
 
-        Assert.Equal(esperado, logica.OpacidadeDoFundo(fundo, cartoes: true), 6);
+        Assert.Equal(esperado, logica.OpacidadeDoFundo(fundo, cartoes: true, redimensionando), 6);
+    }
+
+    [Fact]
+    public void OpacidadeDoFundo_SemCartoes_RedimensionarNaoMudaNada()
+    {
+        var logica = new LogicaJanelaChat();
+
+        Assert.Equal(165 / 255.0, logica.OpacidadeDoFundo(165, cartoes: false, redimensionando: true), 6);
     }
 
     [Fact]

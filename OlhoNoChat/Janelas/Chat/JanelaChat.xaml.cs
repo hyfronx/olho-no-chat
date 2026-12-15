@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
 using OlhoNoChat.Atualizacoes;
@@ -30,6 +31,8 @@ public partial class JanelaChat : Window
     private const int WM_SETCURSOR = 0x0020;
     private const int HTERROR = -2;
     private const int WM_DISPLAYCHANGE = 0x007E;
+    private const int WM_SIZING = 0x0214;
+    private const int WM_EXITSIZEMOVE = 0x0232;
     private const int WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_MBUTTONDOWN = 0x0207;
 
     private readonly ILogger<JanelaChat> _log;
@@ -60,6 +63,8 @@ public partial class JanelaChat : Window
     private bool _avisoDoOverlayNaPaginaPendente;
     private bool _problemaDoOverlayAvisado;
     // O sinal de vida para o arquivo do OBS, enquanto o overlay funciona (ver ArquivoDoObs)
+    // Redimensionando agora (WM_SIZING até WM_EXITSIZEMOVE): o fundo leve dos cartões (AplicarFundo)
+    private bool _redimensionando;
     private readonly DispatcherTimer _sinalDoOverlay = new() { Interval = ArquivoDoObs.IntervaloDoSinal };
     private const string AvisoDoOverlay = "aviso-do-overlay";
     private readonly ProcuraDeAtualizacoes _atualizacoes;
@@ -434,7 +439,7 @@ public partial class JanelaChat : Window
             Grid.SetRowSpan(pagina, _logica.LinhasDoChat);
         }
         Grid.SetRowSpan(fundoEscuro, _logica.LinhasDoChat);
-        fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo, FundoComCartoes);
+        AplicarFundo();
 
         // Sem o WebView2 o cartão "Falta um componente" cobre tudo embaixo da barra laranja
         bool faixa = _temWebView2 && _logica.FaixaDoCanalNaTela(TiposDeChat.Ler(Opcoes.TipoDeChat));
@@ -465,7 +470,7 @@ public partial class JanelaChat : Window
     private void AtualizarPagina()
     {
         _navegador.Executar(ContratoComAPagina.BarrasDeRolagem(_logica.BordasVisiveis));
-        fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo, FundoComCartoes); // a página pode ser outra agora
+        AplicarFundo(); // a página pode ser outra agora
         if (_navegador.Pagina is not ChatPadrao)
             return;
 
@@ -575,8 +580,16 @@ public partial class JanelaChat : Window
 
     private void EscolherFundo(double porcentagem) => MudarFundo((byte)Math.Round(Math.Clamp(porcentagem, 0, 100) * 2.55));
 
-    // Os cartões do Padrão: o começo do Fundo mostra só eles (LogicaJanelaChat.FaixaSoDosCartoes)
+    // Os cartões do Padrão: o Fundo vale só para eles, a janela fica sem fundo (LogicaJanelaChat.OpacidadeDoFundo)
     private bool FundoComCartoes => _navegador.Pagina is ChatPadrao && Opcoes.EstiloDasMensagens == Opcoes.EstiloCartoes;
+
+    // O fundo escuro da janela. Com os cartões ele só aparece, leve, enquanto a janela é redimensionada
+    private void AplicarFundo(bool suave = false) =>
+        MudarOpacidadeDoFundo(_logica.OpacidadeDoFundo(Opcoes.Fundo, FundoComCartoes, _redimensionando), suave);
+
+    private void MudarOpacidadeDoFundo(double opacidade, bool suave) =>
+        fundoEscuro.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(opacidade, suave ? TimeSpan.FromMilliseconds(180) : TimeSpan.Zero));
 
     // O fundo vai de 0 a 255 no arquivo (165 aparece como 65%)
     private void MudarFundo(byte fundo)
@@ -584,7 +597,7 @@ public partial class JanelaChat : Window
         if (_temWebView2)
         {
             Opcoes.Fundo = fundo;
-            fundoEscuro.Opacity = _logica.OpacidadeDoFundo(Opcoes.Fundo, FundoComCartoes);
+            AplicarFundo();
             // Os cartões e a etiqueta do nome do Padrão acompanham o fundo
             if (_navegador.Pagina is ChatPadrao)
                 _navegador.Executar(ContratoComAPagina.Fundo(Opcoes.Fundo));
@@ -654,6 +667,13 @@ public partial class JanelaChat : Window
         // Pode minimizar pela barra de tarefas, mas nunca maximizar (decisão 18)
         if (JanelaDoWindows.SemMaximizar(mensagem, wParam, lParam))
             return IntPtr.Zero;
+
+        // Redimensionar pela borda: o Windows manda WM_SIZING (nunca ao só arrastar a janela) até soltar o mouse
+        if (mensagem == WM_SIZING && !_redimensionando || mensagem == WM_EXITSIZEMOVE && _redimensionando)
+        {
+            _redimensionando = mensagem == WM_SIZING;
+            AplicarFundo(suave: true);
+        }
 
         // A resolução da tela mudou: o tamanho automático da interface pode ser outro
         if (mensagem == WM_DISPLAYCHANGE)

@@ -28,16 +28,20 @@
 
             <chat:CaixaDeEscrever x:Name="caixaDeEscrever" LayoutTransform="{DynamicResource EscalaDaInterface}" Grid.Row="3" Visibility="Collapsed" Panel.ZIndex="2" />
 
-            <!-- Os pontinhos do canto de redimensionar (CantoDeRedimensionar) -->
-            <Path x:Name="desenhoDoCanto" Grid.Row="1" Grid.RowSpan="3" Width="12" Height="12" Margin="0,0,2,2"
+            <!-- Os pontinhos do canto de redimensionar (CantoDeRedimensionar): um triângulo de 6, na cor da barra laranja e
+                 com um contorno escuro fino, para aparecer sobre qualquer jogo (pedido do usuário, 2026-12-15); longe o bastante
+                 do canto arredondado da janela (raio 10) para ele não cortar os pontos -->
+            <Path x:Name="desenhoDoCanto" Grid.Row="1" Grid.RowSpan="3" Width="13" Height="13" Margin="0,0,3,3"
                   HorizontalAlignment="Right" VerticalAlignment="Bottom" Panel.ZIndex="2" IsHitTestVisible="False"
-                  Fill="#8CFFFFFF" Visibility="Collapsed">
+                  Fill="{StaticResource LaranjaClaro}" Stroke="#B3000000" StrokeThickness="0.9" Visibility="Collapsed">
                 <Path.Data>
                     <GeometryGroup>
-                        <EllipseGeometry Center="9,3" RadiusX="1.1" RadiusY="1.1" />
-                        <EllipseGeometry Center="9,9" RadiusX="1.1" RadiusY="1.1" />
-                        <EllipseGeometry Center="3,9" RadiusX="1.1" RadiusY="1.1" />
-                        <EllipseGeometry Center="6,6" RadiusX="1.1" RadiusY="1.1" />
+                        <EllipseGeometry Center="11,2" RadiusX="1.4" RadiusY="1.4" />
+                        <EllipseGeometry Center="11,6.5" RadiusX="1.4" RadiusY="1.4" />
+                        <EllipseGeometry Center="6.5,6.5" RadiusX="1.4" RadiusY="1.4" />
+                        <EllipseGeometry Center="11,11" RadiusX="1.4" RadiusY="1.4" />
+                        <EllipseGeometry Center="6.5,11" RadiusX="1.4" RadiusY="1.4" />
+                        <EllipseGeometry Center="2,11" RadiusX="1.4" RadiusY="1.4" />
                     </GeometryGroup>
                 </Path.Data>
             </Path>

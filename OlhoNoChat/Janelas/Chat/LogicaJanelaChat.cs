@@ -58,21 +58,20 @@ public sealed class LogicaJanelaChat
     public (bool Ligado, bool Aviso) RolagemDaPagina => (BordasVisiveis || ModoRolagem, MolduraLaranja);
 
     /// <summary>
-    /// Com os cartões (Padrão), o começo do Fundo, até esta fração, mostra só os cartões: o fundo escuro da janela só
-    /// começa depois (pedido do usuário, 2026-12-14). A página faz a mesma conta (browser/chat.css, --onc-bg).
+    /// Com os cartões, o fundo leve que mostra o espaço da janela enquanto ela é redimensionada (pedido do usuário,
+    /// 2026-12-15): sem ele não daria para ver onde a janela termina. Só nessa hora: aceso ao passar o mouse incomodava.
     /// </summary>
-    public const double FaixaSoDosCartoes = 0.2;
+    public const double FundoAoRedimensionar = 0.18;
 
     /// <summary>
-    /// O fundo escuro: <paramref name="fundo"/> de 0 a 255. Com <paramref name="cartoes"/>, de 0 até
-    /// <see cref="FaixaSoDosCartoes"/> ele fica sem fundo (só os cartões aparecem) e depois vai de 0 a 100%. Em 0% com a
-    /// janela clicável vira 1%, para receber cliques.
+    /// O fundo escuro: <paramref name="fundo"/> de 0 a 255. Com <paramref name="cartoes"/> (Padrão no estilo Cartões) a
+    /// janela fica sem fundo: o cartão já é o fundo de cada mensagem e o Fundo vale só para ele (browser/chat.css,
+    /// --onc-card; pedido do usuário, 2026-12-15). A exceção é o <see cref="FundoAoRedimensionar"/>, enquanto
+    /// <paramref name="redimensionando"/>. Em 0 com a janela clicável vira 1%, para receber cliques.
     /// </summary>
-    public double OpacidadeDoFundo(byte fundo, bool cartoes = false)
+    public double OpacidadeDoFundo(byte fundo, bool cartoes = false, bool redimensionando = false)
     {
-        double opacidade = fundo / 255.0;
-        if (cartoes)
-            opacidade = Math.Clamp((opacidade - FaixaSoDosCartoes) / (1 - FaixaSoDosCartoes), 0, 1);
+        double opacidade = !cartoes ? fundo / 255.0 : redimensionando ? FundoAoRedimensionar : 0;
         return opacidade <= 0 && (BordasVisiveis || ModoRolagem) ? 0.01 : opacidade;
     }
 
